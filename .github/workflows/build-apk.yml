@@ -2,31 +2,34 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
-      - name: Baixar o código
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Instalar Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Dar permissão ao gradlew
-        run: chmod +x gradlew
+      - name: Accept Android licenses
+        run: yes | sdkmanager --licenses || true
 
-      - name: Compilar APK de debug
-        run: ./gradlew assembleDebug
+      - name: Build APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug
 
-      - name: Publicar APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AutoVideo-Afiliado-debug
-          path: '**/build/outputs/apk/debug/*.apk'
+          name: app-debug
+          path: app/build/outputs/apk/debug/*.apk
