@@ -19,6 +19,21 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Dar permissão ao Gradle Wrapper
+        working-directory: DOC-20261130-WA0004
+        run: chmod +x gradlew || true
+
       - name: Compilar APK de teste
-        run: gradle --no-daemon assembleDebug
-        
+        working-directory: DOC-20261130-WA0004
+        run: |
+          if [ -f "./gradlew" ]; then
+            ./gradlew --no-daemon assembleDebug
+          else
+            gradle --no-daemon assembleDebug
+          fi
+
+      - name: Enviar APK gerado
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: DOC-20261130-WA0004/app/build/outputs/apk/debug/*.apk
