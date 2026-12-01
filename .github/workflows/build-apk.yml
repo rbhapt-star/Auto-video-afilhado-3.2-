@@ -1,34 +1,4 @@
-name: Compilar APK Android
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Baixar o projeto
-        uses: actions/checkout@v4
-      - name: Descompactar o zip
-        run: |
-          ZIP=$(ls *.zip | head -n 1)
-          echo "Zip: $ZIP"
-          unzip -o "$ZIP"
-      - name: Configurar Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Configurar Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Compilar APK de teste.     
-            working-directory: DOC-20261130-WA0004run: gradle --no-daemon assembleDebug
-      - name: Disponibilizar APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: AutoVideo-Afiliado-3.2-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+      - name: Compilar APK de teste
+        working-directory: DOC-20261130-WA0004
+        run: gradle --no-daemon assembleDebug
+        
