@@ -31,11 +31,9 @@ jobs:
 
           if [ -f "./gradlew" ]; then
             chmod +x gradlew
-            ./gradlew wrapper --gradle-version 8.7 --no-daemon
-            ./gradlew assembleDebug --stacktrace
+            ./gradlew --no-daemon assembleDebug
           else
-            gradle wrapper --gradle-version 8.7 --no-daemon
-            gradle assembleDebug --stacktrace
+            gradle --no-daemon assembleDebug
           fi
 
       - name: Upload APK
@@ -43,4 +41,3 @@ jobs:
         with:
           name: app-debug
           path: "**/build/outputs/apk/debug/*.apk"
-``` Savior as alterações e acompanhe o novo processo.
