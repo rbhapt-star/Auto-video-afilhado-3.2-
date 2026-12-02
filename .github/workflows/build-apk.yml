@@ -29,16 +29,13 @@ jobs:
           TARGET_DIR=$(find extracted_project -name "settings.gradle.kts" -o -name "settings.gradle" | head -n 1 | xargs dirname)
           cd "${TARGET_DIR:-extracted_project}"
 
-          WRAPPER_PROPS="gradle/wrapper/gradle-wrapper.properties"
-          if [ -f "$WRAPPER_PROPS" ]; then
-            sed -i 's/gradle-[0-9.]*-/gradle-8.9-/g' "$WRAPPER_PROPS"
-          fi
-
           if [ -f "./gradlew" ]; then
             chmod +x gradlew
-            ./gradlew --no-daemon assembleDebug --stacktrace
+            ./gradlew wrapper --gradle-version 8.7 --no-daemon
+            ./gradlew assembleDebug --stacktrace
           else
-            gradle --no-daemon assembleDebug --stacktrace
+            gradle wrapper --gradle-version 8.7 --no-daemon
+            gradle assembleDebug --stacktrace
           fi
 
       - name: Upload APK
@@ -46,3 +43,4 @@ jobs:
         with:
           name: app-debug
           path: "**/build/outputs/apk/debug/*.apk"
+``` Savior as alterações e acompanhe o novo processo.
