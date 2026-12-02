@@ -19,15 +19,21 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Descompactar projeto
         run: |
           if ls *.zip >/dev/null 2>&1; then
-            unzip '*.zip' -d extracted_project
+            unzip -o '*.zip' -d extracted_project
           fi
 
       - name: Compilar APK
         run: |
-          cd extracted_project/* || true
+          TARGET_DIR=$(find extracted_project -name "settings.gradle.kts" -o -name "settings.gradle" | head -n 1 | xargs dirname)
+          if [ -n "$TARGET_DIR" ]; then
+            cd "$TARGET_DIR"
+          fi
           if [ -f "./gradlew" ]; then
             chmod +x gradlew
             ./gradlew --no-daemon assembleDebug
