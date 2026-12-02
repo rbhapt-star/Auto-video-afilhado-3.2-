@@ -24,17 +24,21 @@ jobs:
             unzip -o '*.zip' -d extracted_project
           fi
 
-      - name: Compilar APK
+      - name: Ajustar Gradle e compilar APK
         run: |
           TARGET_DIR=$(find extracted_project -name "settings.gradle.kts" -o -name "settings.gradle" | head -n 1 | xargs dirname)
-          if [ -n "$TARGET_DIR" ]; then
-            cd "$TARGET_DIR"
+          cd "${TARGET_DIR:-extracted_project}"
+
+          WRAPPER_PROPS="gradle/wrapper/gradle-wrapper.properties"
+          if [ -f "$WRAPPER_PROPS" ]; then
+            sed -i 's/gradle-[0-9.]*-/gradle-8.9-/g' "$WRAPPER_PROPS"
           fi
+
           if [ -f "./gradlew" ]; then
             chmod +x gradlew
-            ./gradlew --no-daemon assembleDebug
+            ./gradlew --no-daemon assembleDebug --stacktrace
           else
-            gradle --no-daemon assembleDebug
+            gradle --no-daemon assembleDebug --stacktrace
           fi
 
       - name: Upload APK
@@ -42,4 +46,3 @@ jobs:
         with:
           name: app-debug
           path: "**/build/outputs/apk/debug/*.apk"
-          
