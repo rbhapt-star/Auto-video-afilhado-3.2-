@@ -1,48 +1,63 @@
-name: Compilar APK de teste
+Skip to content
+Auto-video-afilhado-3.2-
+Repository navigation
+Code
+Issues
+Pull requests
+Compilar APK de teste
+Configure Android SDK and enhance unzip command #25
+Annotations
+2 warnings
+build
+failed 1 minute ago in 12s
+2s
+0s
+0s
+8s
+Run android-actions/setup-android@v3
+Found preinstalled sdkmanager in /usr/local/lib/android/sdk/cmdline-tools/latest with following source.properties:
+Pkg.Revision=20.0
+Pkg.Path=cmdline-tools;20.0
+Pkg.Desc=Android SDK Command-line Tools
 
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Baixar código do repositório
-        uses: actions/checkout@v4
-
-      - name: Configurar Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Descompactar projeto
-        run: |
-          if ls *.zip >/dev/null 2>&1; then
-            unzip -o '*.zip' -d extracted_project
-          fi
-
-      - name: Compilar APK
-        run: |
-          TARGET_DIR=$(find extracted_project -name "settings.gradle.kts" -o -name "settings.gradle" | head -n 1 | xargs dirname)
-          if [ -n "$TARGET_DIR" ]; then
-            cd "$TARGET_DIR"
-          fi
-          if [ -f "./gradlew" ]; then
-            chmod +x gradlew
-            ./gradlew --no-daemon assembleDebug
-          else
-            gradle --no-daemon assembleDebug
-          fi
-
-      - name: Enviar APK gerado
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-debug
-          path: "**/build/outputs/apk/debug/*.apk"
+Wrong version in preinstalled sdkmanager
+Downloading commandline tools from https://dl.google.com/android/repository/commandlinetools-linux-12266719_latest.zip
+/usr/bin/unzip -o -q /home/runner/work/_temp/25ab7eed-e2ff-47df-9775-40319d59832d
+Accepting Android SDK licenses
+/usr/local/lib/android/sdk/cmdline-tools/16.0/bin/sdkmanager --licenses
+Loading local repository...                                                     
+[=========                              ] 25% Loading local repository...       
+[=========                              ] 25% Fetch remote repository...        
+[==========                             ] 26% Fetch remote repository...        
+[============                           ] 31% Fetch remote repository...        
+[============                           ] 32% Fetch remote repository...        
+[=============                          ] 33% Fetch remote repository...        
+[=============                          ] 35% Fetch remote repository...        
+[==============                         ] 36% Fetch remote repository...        
+[==============                         ] 37% Fetch remote repository...        
+[===============                        ] 38% Fetch remote repository...        
+[===============                        ] 39% Fetch remote repository...        
+[================                       ] 40% Fetch remote repository...        
+[================                       ] 41% Fetch remote repository...        
+[================                       ] 42% Fetch remote repository...        
+[=================                      ] 44% Fetch remote repository...        
+[=================                      ] 45% Fetch remote repository...        
+[==================                     ] 46% Fetch remote repository...        
+[==================                     ] 47% Fetch remote repository...        
+[===================                    ] 48% Fetch remote repository...        
+[===================                    ] 49% Fetch remote repository...        
+[====================                   ] 50% Fetch remote repository...        
+[====================                   ] 51% Fetch remote repository...        
+[====================                   ] 53% Fetch remote repository...        
+[=====================                  ] 54% Fetch remote repository...        
+[=====================                  ] 55% Fetch remote repository...        
+[======================                 ] 56% Fetch remote repository...        
+[======================                 ] 57% Fetch remote repository...        
+[=======================                ] 58% Fetch remote repository...        
+[=======================                ] 59% Fetch remote repository...        
+0s
+0s
+0s
+0s
+0s
+0s
