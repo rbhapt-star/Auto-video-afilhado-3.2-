@@ -39,3 +39,12 @@ jobs:
 
       - name: Compilar APK Debug
         working-directory: ${{ steps.achar.outputs.caminho }}
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+        run: gradle assembleDebug --stacktrace
+
+      - name: Publicar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoVideoAfiliado-v3.4-APK
+          path: ${{ steps.achar.outputs.caminho }}/app/build/outputs/apk/debug/*.apk
