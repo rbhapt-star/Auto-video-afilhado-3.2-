@@ -12,6 +12,13 @@ jobs:
       - name: Baixar o código
         uses: actions/checkout@v4
 
+      - name: Localizar a pasta do projeto
+        id: achar
+        run: |
+          CAMINHO=$(dirname "$(find . -name settings.gradle -not -path './.git/*' | head -n 1)")
+          echo "Projeto encontrado em: $CAMINHO"
+          echo "caminho=$CAMINHO" >> $GITHUB_OUTPUT
+
       - name: Configurar JDK 17
         uses: actions/setup-java@v4
         with:
@@ -31,12 +38,4 @@ jobs:
           $SDKM "platforms;android-34" "build-tools;34.0.0"
 
       - name: Compilar APK Debug
-        env:
-          ANDROID_HOME: /usr/local/lib/android/sdk
-        run: gradle assembleDebug --stacktrace
-
-      - name: Publicar APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: AutoVideoAfiliado-v3.4-APK
-          path: app/build/outputs/apk/debug/*.apk
+        working-directory: ${{ steps.achar.outputs.caminho }}
