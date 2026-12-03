@@ -12,13 +12,6 @@ jobs:
       - name: Baixar o código
         uses: actions/checkout@v4
 
-      - name: Localizar a pasta do projeto
-        id: achar
-        run: |
-          CAMINHO=$(dirname "$(find . -name settings.gradle -not -path './.git/*' | head -n 1)")
-          echo "Projeto encontrado em: $CAMINHO"
-          echo "caminho=$CAMINHO" >> $GITHUB_OUTPUT
-
       - name: Configurar JDK 17
         uses: actions/setup-java@v4
         with:
@@ -37,14 +30,23 @@ jobs:
           yes | $SDKM --licenses > /dev/null || true
           $SDKM "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Compilar APK Debug
-        working-directory: ${{ steps.achar.outputs.caminho }}
+      - name: Localizar e compilar o projeto
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
-        run: gradle assembleDebug --stacktrace
+        run: |
+          ACHADO=$(find . -name settings.gradle -not -path './.git/*' | head -n 1)
+          if [ -z "$ACHADO" ]; then
+            echo "ERRO: nenhum settings.gradle encontrado"
+            find . -not -path './.git*' | head -n 100
+            exit 1
+          fi
+          PROJ=$(dirname "$ACHADO")
+          echo "Projeto encontrado em: $PROJ"
+          cd "$PROJ"
+          gradle assembleDebug --stacktrace
 
       - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
           name: AutoVideoAfiliado-v3.4-APK
-          path: ${{ steps.achar.outputs.caminho }}/app/build/outputs/apk/debug/*.apk
+          path: "**/app/build/outputs/apk/debug/*.apk"
