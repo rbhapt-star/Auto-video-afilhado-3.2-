@@ -30,23 +30,33 @@ jobs:
           yes | $SDKM --licenses > /dev/null || true
           $SDKM "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Localizar e compilar o projeto
+      - name: Descompactar e compilar o projeto
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
         run: |
-          ACHADO=$(find . -name settings.gradle -not -path './.git/*' | head -n 1)
+          ZIP=$(find . -name "*.zip" -not -path './.git/*' | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "ERRO: nenhum arquivo .zip encontrado no repositório"
+            exit 1
+          fi
+          echo "Descompactando: $ZIP"
+          rm -rf /tmp/projeto
+          unzip -q "$ZIP" -d /tmp/projeto
+          ACHADO=$(find /tmp/projeto -name settings.gradle | head -n 1)
           if [ -z "$ACHADO" ]; then
-            echo "ERRO: nenhum settings.gradle encontrado"
-            find . -not -path './.git*' | head -n 100
+            echo "ERRO: settings.gradle não encontrado dentro do zip"
+            find /tmp/projeto | head -n 100
             exit 1
           fi
           PROJ=$(dirname "$ACHADO")
-          echo "Projeto encontrado em: $PROJ"
+          echo "Projeto em: $PROJ"
           cd "$PROJ"
           gradle assembleDebug --stacktrace
+          mkdir -p "$GITHUB_WORKSPACE/apk-out"
+          cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/apk-out/"
 
       - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
           name: AutoVideoAfiliado-v3.4-APK
-          path: "**/app/build/outputs/apk/debug/*.apk"
+          path: apk-out/*.apk
