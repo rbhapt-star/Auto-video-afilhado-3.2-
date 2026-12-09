@@ -1,23 +1,73 @@
-Corrija o workflow de compilação do projeto AutoVídeo Afiliado no GitHub.
+name: Compilar APK AutoVideo Afiliado
 
-ERRO IDENTIFICADO:
-O script procura somente settings.gradle, mas o projeto utiliza settings.gradle.kts.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
 
-O projeto também está dentro de pastas aninhadas:
-Auto-Video-Android-Projeto/AutoVideo/
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
-CORREÇÕES OBRIGATÓRIAS:
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
 
-1. Localizar automaticamente o arquivo settings.gradle OU settings.gradle.kts dentro do ZIP.
-2. Identificar automaticamente a pasta raiz verdadeira do projeto Android.
-3. Entrar nessa pasta antes de executar o Gradle.
-4. Reconhecer build.gradle e build.gradle.kts.
-5. Executar a compilação usando assembleDebug.
-6. Preservar os arquivos e funcionalidades existentes.
-7. Não modificar MainActivity.kt sem necessidade.
-8. Publicar o APK gerado como artefato do GitHub Actions.
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
-Não procurar somente settings.gradle.
-Não assumir que o projeto está diretamente na raiz do ZIP.
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.4'
 
-Corrigir o arquivo .github/workflows/build.yml e testar a compilação.
+      - name: Localizar e descompactar projeto
+        id: projeto
+        shell: bash
+        run: |
+          ZIP=$(find . -name "*.zip" -not -path './.git/*' | head -n 1)
+
+          if [ -z "$ZIP" ]; then
+            echo "ERRO: ZIP nao encontrado"
+            exit 1
+          fi
+
+          mkdir -p /tmp/projeto
+          unzip -q "$ZIP" -d /tmp/projeto
+
+          SETTINGS=$(find /tmp/projeto -type f \
+            \( -name "settings.gradle" -o -name "settings.gradle.kts" \) \
+            -print -quit)
+
+          if [ -z "$SETTINGS" ]; then
+            echo "ERRO: arquivo settings.gradle nao encontrado"
+            exit 1
+          fi
+
+          DIR=$(dirname "$SETTINGS")
+
+          echo "Projeto encontrado em: $DIR"
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Compilar APK
+        shell: bash
+        run: |
+          cd "${{ steps.projeto.outputs.dir }}"
+
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
+
+      - name: Publicar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoVideo-Afiliado-APK
+          path: /tmp/projeto/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
