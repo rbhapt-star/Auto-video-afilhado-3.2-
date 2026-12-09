@@ -1,41 +1,48 @@
-Analise e corrija o projeto AutoVídeo Afiliado.
+name: Compilar APK AutoVideo Afiliado
 
-A compilação continua apresentando:
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
 
-compileDebugJavaWithJavac (1.8)
-compileDebugKotlin (17)
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
-A tentativa anterior não resolveu o problema.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-IMPORTANTE: não basta adicionar configurações sem verificar as configurações existentes.
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
-1. Abra app/build.gradle.kts.
+      - name: Configurar Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
-2. Localize todas as configurações de Java e Kotlin.
+      - name: Localizar projeto
+        id: projeto
+        run: |
+          ZIP=$(find . -name "*.zip" -not -path './.git/*' | head -n 1)
+          mkdir -p /tmp/projeto
+          unzip -q "$ZIP" -d /tmp/projeto
+          SETTINGS=$(find /tmp/projeto -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
+          test -n "$SETTINGS"
+          echo "dir=$(dirname "$SETTINGS")" >> "$GITHUB_OUTPUT"
 
-3. Dentro do bloco android, configure:
+      - name: Compilar APK
+        run: |
+          cd "${{ steps.projeto.outputs.dir }}"
+          gradle assembleDebug
 
-compileOptions {
-sourceCompatibility = JavaVersion.VERSION_17
-targetCompatibility = JavaVersion.VERSION_17
-}
-
-4. Configure Kotlin 17:
-
-kotlinOptions {
-jvmTarget = "17"
-}
-
-5. Procure configurações antigas que estejam definindo JavaVersion.VERSION_1_8 ou JVM target 1.8 e corrija-as.
-
-6. Verifique também se existe configuração de Java 1.8 em outros arquivos Gradle que afete o módulo app.
-
-7. Garanta que nenhuma configuração posterior sobrescreva Java 17.
-
-8. Preserve todas as funcionalidades e dependências.
-
-9. Não altere MainActivity.kt.
-
-10. Execute assembleDebug e confirme que Java e Kotlin estão usando JVM 17.
-
-Faça o commit somente depois de verificar as alterações.
+      - name: Publicar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoVideo-Afiliado-APK
+          path: /tmp/projeto/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
