@@ -1,31 +1,78 @@
-Corrija a versão do Gradle no projeto AutoVídeo Afiliado.
+name: Compilar APK AutoVideo Afiliado
 
-ERRO IDENTIFICADO:
-Minimum supported Gradle version is 8.9.
-Current version is 8.4.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
 
-CORREÇÕES:
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
-1. Abra .github/workflows/build-apk.yml.
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
 
-2. Localize:
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
-gradle-version: '8.4'
+      - name: Configurar Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
-3. Substitua por:
+      - name: Localizar projeto Android
+        id: projeto
+        shell: bash
+        run: |
+          ZIP=$(find . -name "*.zip" -not -path './.git/*' | head -n 1)
 
-gradle-version: '8.9'
+          if [ -z "$ZIP" ]; then
+            echo "ZIP nao encontrado"
+            exit 1
+          fi
 
-4. Verifique também:
-   gradle/wrapper/gradle-wrapper.properties
+          mkdir -p /tmp/projeto
+          unzip -q "$ZIP" -d /tmp/projeto
 
-Se existir, atualize a distribuição para:
+          SETTINGS=$(find /tmp/projeto -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" \) -print -quit)
 
-distributionUrl=https://services.gradle.org/distributions/gradle-8.9-all.zip
+          if [ -z "$SETTINGS" ]; then
+            echo "settings.gradle nao encontrado"
+            exit 1
+          fi
 
-5. Preserve todas as funcionalidades do aplicativo.
-6. Não altere MainActivity.kt.
-7. Não remova dependências.
-8. Faça commit da correção.
+          DIR=$(dirname "$SETTINGS")
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
 
-Depois execute novamente o GitHub Actions para gerar o APK.
+      - name: Corrigir wrapper Gradle
+        shell: bash
+        run: |
+          DIR="${{ steps.projeto.outputs.dir }}"
+
+          if [ -f "$DIR/gradle/wrapper/gradle-wrapper.properties" ]; then
+            sed -i 's/gradle-[0-9.]*-\(all\|bin\)\.zip/gradle-8.9-all.zip/' "$DIR/gradle/wrapper/gradle-wrapper.properties"
+          fi
+
+      - name: Compilar APK
+        shell: bash
+        run: |
+          cd "${{ steps.projeto.outputs.dir }}"
+
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
+
+      - name: Publicar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoVideo-Afiliado-APK
+          path: /tmp/projeto/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
