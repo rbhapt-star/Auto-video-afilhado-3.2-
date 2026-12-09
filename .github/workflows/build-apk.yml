@@ -1,78 +1,41 @@
-name: Compilar APK AutoVideo Afiliado
+Analise e corrija o projeto AutoVídeo Afiliado.
 
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
+A compilação continua apresentando:
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+compileDebugJavaWithJavac (1.8)
+compileDebugKotlin (17)
 
-    steps:
-      - name: Baixar projeto
-        uses: actions/checkout@v4
+A tentativa anterior não resolveu o problema.
 
-      - name: Configurar Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+IMPORTANTE: não basta adicionar configurações sem verificar as configurações existentes.
 
-      - name: Configurar Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+1. Abra app/build.gradle.kts.
 
-      - name: Localizar projeto Android
-        id: projeto
-        shell: bash
-        run: |
-          ZIP=$(find . -name "*.zip" -not -path './.git/*' | head -n 1)
+2. Localize todas as configurações de Java e Kotlin.
 
-          if [ -z "$ZIP" ]; then
-            echo "ZIP nao encontrado"
-            exit 1
-          fi
+3. Dentro do bloco android, configure:
 
-          mkdir -p /tmp/projeto
-          unzip -q "$ZIP" -d /tmp/projeto
+compileOptions {
+sourceCompatibility = JavaVersion.VERSION_17
+targetCompatibility = JavaVersion.VERSION_17
+}
 
-          SETTINGS=$(find /tmp/projeto -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" \) -print -quit)
+4. Configure Kotlin 17:
 
-          if [ -z "$SETTINGS" ]; then
-            echo "settings.gradle nao encontrado"
-            exit 1
-          fi
+kotlinOptions {
+jvmTarget = "17"
+}
 
-          DIR=$(dirname "$SETTINGS")
-          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+5. Procure configurações antigas que estejam definindo JavaVersion.VERSION_1_8 ou JVM target 1.8 e corrija-as.
 
-      - name: Corrigir wrapper Gradle
-        shell: bash
-        run: |
-          DIR="${{ steps.projeto.outputs.dir }}"
+6. Verifique também se existe configuração de Java 1.8 em outros arquivos Gradle que afete o módulo app.
 
-          if [ -f "$DIR/gradle/wrapper/gradle-wrapper.properties" ]; then
-            sed -i 's/gradle-[0-9.]*-\(all\|bin\)\.zip/gradle-8.9-all.zip/' "$DIR/gradle/wrapper/gradle-wrapper.properties"
-          fi
+7. Garanta que nenhuma configuração posterior sobrescreva Java 17.
 
-      - name: Compilar APK
-        shell: bash
-        run: |
-          cd "${{ steps.projeto.outputs.dir }}"
+8. Preserve todas as funcionalidades e dependências.
 
-          if [ -f gradlew ]; then
-            chmod +x gradlew
-            ./gradlew assembleDebug
-          else
-            gradle assembleDebug
-          fi
+9. Não altere MainActivity.kt.
 
-      - name: Publicar APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: AutoVideo-Afiliado-APK
-          path: /tmp/projeto/**/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+10. Execute assembleDebug e confirme que Java e Kotlin estão usando JVM 17.
+
+Faça o commit somente depois de verificar as alterações.
